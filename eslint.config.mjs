@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cloudflare/Vinext generated runtime and build output.
+    ".cloudflare/**",
+    "**/.cloudflare/**",
     // Vendored minified opus-recorder encoder worker (served statically).
     "public/opus/**",
   ]),
