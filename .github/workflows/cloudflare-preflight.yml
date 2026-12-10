@@ -1,0 +1,58 @@
+name: Cloudflare preflight
+
+on:
+  push:
+    branches: [cloudflare-workers]
+  pull_request:
+    branches: [cloudflare-workers]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preflight-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: vinext compatibility and existing project checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
+      ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+      META_APP_SECRET: ci-dummy-meta-secret
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Scan Next.js compatibility with vinext
+        run: npx --yes vinext@latest check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Typecheck MCP server
+        working-directory: mcp-server
+        run: npm ci && npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Verify existing Next.js production build
+        run: npm run build
