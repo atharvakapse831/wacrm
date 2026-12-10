@@ -7,15 +7,22 @@ For the Git-connected Worker project, use:
 - Production branch: `cloudflare-workers`
 - Root directory: `/`
 - Build command: leave empty
-- Deploy command: `npm run deploy:vinext:force`
+- Deploy command: `npm run deploy:vinext`
 - Preview command: `npm exec vinext-cloudflare previews deploy`
 
-The normal local deployment command remains `npm run deploy:vinext`. The Workers Builds command uses the explicit `cf deploy --force` variant because the existing Cloudflare Dashboard Worker settings differ from the repository configuration. Before using it, verify that `cloudflare.config.ts` contains the intended production settings:
+Use the Vinext deployment wrapper. It sets the Cloudflare build environment, builds the application into Cloudflare Build Output, and deploys that output through `cf`. Do not replace it with a bare `cf deploy --force`: that bypasses the Vinext wrapper and can select the Node standalone-output path instead of the Worker build path.
 
-- `workersDev: true` keeps the production `workers.dev` URL enabled.
-- `previewUrls: true` keeps version and preview URLs enabled.
+The typed Worker config is the source of truth for the Worker URL settings:
 
-The force deployment applies those repository settings to the remote Worker. Do not use it if the repository settings are not the intended production configuration.
+- `workersDev: true`
+- `previewUrls: true`
+
+Before deploying, make the existing dashboard settings match these values. In Cloudflare, open the `wacrm` Worker and go to **Settings → Domains & Routes**:
+
+- Enable the `workers.dev` URL.
+- Enable Version/Preview URLs.
+
+Do not force an upload to hide a configuration mismatch. Keep the dashboard and repository configuration aligned so the deploy can validate without unexpectedly overwriting settings.
 
 Do not append the preview command to the deploy command. Keep the build and deployment commands in their separate Cloudflare fields.
 
