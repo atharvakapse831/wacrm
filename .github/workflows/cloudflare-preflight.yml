@@ -82,7 +82,10 @@ jobs:
 
       - name: Commit the generated adapter configuration
         run: |
-          git add -A package.json package-lock.json vite.config.ts cloudflare.config.ts tsconfig.json .gitignore postcss.config.mjs postcss.config.cjs
+          if [ -f .gitignore ] && ! grep -qxF '.cloudflare/' .gitignore; then
+            printf '\n# Cloudflare Workers generated build output\n.cloudflare/\n' >> .gitignore
+          fi
+          git add -A package.json package-lock.json vite.config.ts cloudflare.config.ts tsconfig.json .gitignore
           if git diff --cached --quiet; then
             echo "Generated Cloudflare configuration is already committed."
           else
