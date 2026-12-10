@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: cloudflare-preflight-${{ github.workflow }}-${{ github.ref }}
@@ -16,18 +16,22 @@ concurrency:
 
 jobs:
   preflight:
-    name: vinext compatibility and existing project checks
+    name: vinext Workers build and existing project checks
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://ci.example.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
       ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
       META_APP_SECRET: ci-dummy-meta-secret
+      TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
     steps:
-      - name: Check out repository
+      - name: Check out Cloudflare branch
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -41,6 +45,25 @@ jobs:
       - name: Scan Next.js compatibility with vinext
         run: npx --yes vinext@latest check
 
+      - name: Initialize the Cloudflare Workers adapter
+        run: >
+          npx --yes vinext@latest init --skip-check
+          --platform=cloudflare
+          --cdn-cache=none
+          --data-cache=none
+          --image-optimization=none
+          --no-prerender
+          --name=wacrm
+
+      - name: Build the vinext application
+        run: npm run build:vinext
+
+      - name: Build Cloudflare Workers output
+        run: npx cf build
+
+      - name: Generate Cloudflare binding types
+        run: npx cf workers types
+
       - name: Lint
         run: npm run lint
 
@@ -51,8 +74,20 @@ jobs:
         working-directory: mcp-server
         run: npm ci && npm run typecheck
 
-      - name: Run tests
+      - name: Run unit tests
         run: npm test
 
       - name: Verify existing Next.js production build
         run: npm run build
+
+      - name: Commit the generated adapter configuration
+        run: |
+          git add -A package.json package-lock.json vite.config.ts cloudflare.config.ts tsconfig.json .gitignore postcss.config.mjs postcss.config.cjs
+          if git diff --cached --quiet; then
+            echo "Generated Cloudflare configuration is already committed."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(cloudflare): initialize vinext Workers adapter"
+            git push origin "HEAD:${TARGET_BRANCH}"
+          fi
