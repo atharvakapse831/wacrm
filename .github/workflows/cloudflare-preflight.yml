@@ -57,9 +57,13 @@ jobs:
 
       - name: Build the vinext application
         run: npm run build:vinext
+        env:
+          VINEXT_CLOUDFLARE: "1"
 
       - name: Build Cloudflare Workers output
         run: npx cf build
+        env:
+          VINEXT_CLOUDFLARE: "1"
 
       - name: Generate Cloudflare binding types
         run: npx cf workers types
