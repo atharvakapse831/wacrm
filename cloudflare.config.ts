@@ -5,6 +5,9 @@ export default defineConfig({
     name: "wacrm",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-10",
+    // Keep the existing public workers.dev endpoint and Version URLs enabled.
+    workersDev: true,
+    previewUrls: true,
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
