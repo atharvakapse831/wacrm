@@ -4,7 +4,7 @@ on:
   push:
     branches: [cloudflare-workers]
   pull_request:
-    branches: [cloudflare-workers]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
